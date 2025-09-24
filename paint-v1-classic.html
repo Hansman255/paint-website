@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Classic Paint - Agent 1</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'MS Sans Serif', sans-serif;
+            background: #c0c0c0;
+            overflow: hidden;
+        }
+
+        .window {
+            background: #c0c0c0;
+            border: 2px outset #c0c0c0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .title-bar {
+            background: linear-gradient(90deg, #0000ff 0%, #000080 100%);
+            color: white;
+            padding: 2px 4px;
+            font-size: 11px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .window-controls {
+            display: flex;
+            gap: 2px;
+        }
+
+        .window-control {
+            width: 16px;
+            height: 14px;
+            background: #c0c0c0;
+            border: 1px outset #c0c0c0;
+            font-size: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .menu-bar {
+            background: #c0c0c0;
+            border-bottom: 1px solid #808080;
+            padding: 2px;
+            font-size: 11px;
+            position: relative;
+        }
+
+        .menu-item {
+            display: inline-block;
+            padding: 4px 8px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .menu-item:hover {
+            background: #0000ff;
+            color: white;
+        }
+
+        .dropdown-menu {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            background: #c0c0c0;
+            border: 1px outset #c0c0c0;
+            min-width: 120px;
+            display: none;
+            z-index: 1000;
+        }
+
+        .dropdown-item {
+            padding: 4px 8px;
+            cursor: pointer;
+            font-size: 11px;
+        }
+
+        .dropdown-item:hover {
+            background: #0000ff;
+            color: white;
+        }
+
+        .toolbar {
+            background: #c0c0c0;
+            border-bottom: 1px solid #808080;
+            padding: 4px;
+            display: flex;
+            gap: 2px;
+            flex-wrap: wrap;
+        }
+
+        .tool-section {
+            display: flex;
+            flex-direction: column;
+            margin-right: 8px;
+        }
+
+        .tool-row {
+            display: flex;
+            gap: 2px;
+            margin-bottom: 2px;
+        }
+
+        .tool-btn {
+            width: 24px;
+            height: 24px;
+            background: #c0c0c0;
+            border: 1px outset #c0c0c0;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+
+        .tool-btn.active {
+            border: 1px inset #c0c0c0;
+            background: #a0a0a0;
+        }
+
+        .tool-btn:hover {
+            background: #d0d0d0;
+        }
+
+        .color-palette {
+            display: grid;
+            grid-template-columns: repeat(14, 16px);
+            gap: 1px;
+            margin-left: 8px;
+        }
+
+        .color-box {
+            width: 16px;
+            height: 16px;
+            border: 1px solid #808080;
+            cursor: pointer;
+        }
+
+        .color-box.active {
+            border: 2px solid #000;
+        }
+
+        .canvas-container {
+            flex: 1;
+            background: #808080;
+            padding: 4px;
+            overflow: auto;
+        }
+
+        .canvas-wrapper {
+            background: white;
+            border: 1px inset #c0c0c0;
+            display: inline-block;
+        }
+
+        #canvas {
+            display: block;
+            cursor: crosshair;
+        }
+
+        .status-bar {
+            background: #c0c0c0;
+            border-top: 1px solid #808080;
+            padding: 2px 4px;
+            font-size: 11px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .brush-size {
+            margin-left: 8px;
+        }
+
+        .brush-size input {
+            width: 40px;
+            font-size: 11px;
+        }
+
+        .save-dialog {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: #c0c0c0;
+            border: 2px outset #c0c0c0;
+            padding: 16px;
+            display: none;
+            z-index: 2000;
+            min-width: 300px;
+        }
+
+        .save-dialog-title {
+            background: linear-gradient(90deg, #0000ff 0%, #000080 100%);
+            color: white;
+            padding: 2px 4px;
+            font-size: 11px;
+            font-weight: bold;
+            margin: -16px -16px 12px -16px;
+        }
+
+        .save-form {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .save-form label {
+            font-size: 11px;
+        }
+
+        .save-form input, .save-form select {
+            font-size: 11px;
+            padding: 2px;
+        }
+
+        .save-buttons {
+            display: flex;
+            gap: 8px;
+            justify-content: flex-end;
+            margin-top: 12px;
+        }
+
+        .save-btn {
+            padding: 4px 12px;
+            font-size: 11px;
+            background: #c0c0c0;
+            border: 1px outset #c0c0c0;
+            cursor: pointer;
+        }
+
+        .save-btn:hover {
+            background: #d0d0d0;
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.3);
+            display: none;
+            z-index: 1500;
+        }
+    </style>
+</head>
+<body>
+    <div class="overlay" id="overlay"></div>
+    
+    <div class="save-dialog" id="saveDialog">
+        <div class="save-dialog-title">Save As</div>
+        <div class="save-form">
+            <label>File name:</label>
+            <input type="text" id="fileName" value="untitled">
+            
+            <label>Save as type:</label>
+            <select id="fileFormat">
+                <option value="png">PNG (*.png)</option>
+                <option value="jpeg">JPEG (*.jpg)</option>
+                <option value="webp">WebP (*.webp)</option>
+                <option value="bmp">BMP (*.bmp)</option>
+            </select>
+            
+            <div id="qualitySection" style="display: none;">
+                <label>Quality (1-100):</label>
+                <input type="range" id="quality" min="1" max="100" value="90">
+                <span id="qualityValue">90</span>
+            </div>
+        </div>
+        
+        <div class="save-buttons">
+            <button class="save-btn" onclick="saveImage()">Save</button>
+            <button class="save-btn" onclick="closeSaveDialog()">Cancel</button>
+        </div>
+    </div>
+
+    <div class="window">
+        <div class="title-bar">
+            <span>🖌️ Classic Paint - Agent 1</span>
+            <div class="window-controls">
+                <div class="window-control">_</div>
+                <div class="window-control">□</div>
+                <div class="window-control">×</div>
+            </div>
+        </div>
+
+        <div class="menu-bar">
+            <span class="menu-item" id="fileMenu">
+                File
+                <div class="dropdown-menu" id="fileDropdown">
+                    <div class="dropdown-item" onclick="newImage()">New</div>
+                    <div class="dropdown-item" onclick="openSaveDialog()">Save As...</div>
+                    <div class="dropdown-item" onclick="clearCanvas()">Clear</div>
+                </div>
+            </span>
+            <span class="menu-item">Edit</span>
+            <span class="menu-item">View</span>
+            <span class="menu-item">Image</span>
+            <span class="menu-item">Colors</span>
+            <span class="menu-item">Help</span>
+        </div>
+
+        <div class="toolbar">
+            <div class="tool-section">
+                <div class="tool-row">
+                    <div class="tool-btn active" data-tool="brush" title="Brush">🖌️</div>
+                    <div class="tool-btn" data-tool="pencil" title="Pencil">✏️</div>
+                    <div class="tool-btn" data-tool="eraser" title="Eraser">🧽</div>
+                    <div class="tool-btn" data-tool="bucket" title="Fill">🪣</div>
+                </div>
+                <div class="tool-row">
+                    <div class="tool-btn" data-tool="line" title="Line">📏</div>
+                    <div class="tool-btn" data-tool="rectangle" title="Rectangle">▭</div>
+                    <div class="tool-btn" data-tool="circle" title="Circle">○</div>
+                    <div class="tool-btn" data-tool="text" title="Text">A</div>
+                </div>
+            </div>
+
+            <div class="brush-size">
+                <label>Size: <input type="range" id="brushSize" min="1" max="20" value="3"></label>
+            </div>
+
+            <div class="color-palette">
+                <div class="color-box active" style="background: #000000" data-color="#000000"></div>
+                <div class="color-box" style="background: #808080" data-color="#808080"></div>
+                <div class="color-box" style="background: #800000" data-color="#800000"></div>
+                <div class="color-box" style="background: #808000" data-color="#808000"></div>
+                <div class="color-box" style="background: #008000" data-color="#008000"></div>
+                <div class="color-box" style="background: #008080" data-color="#008080"></div>
+                <div class="color-box" style="background: #000080" data-color="#000080"></div>
+                <div class="color-box" style="background: #800080" data-color="#800080"></div>
+                <div class="color-box" style="background: #808040" data-color="#808040"></div>
+                <div class="color-box" style="background: #004040" data-color="#004040"></div>
+                <div class="color-box" style="background: #0080ff" data-color="#0080ff"></div>
+                <div class="color-box" style="background: #004080" data-color="#004080"></div>
+                <div class="color-box" style="background: #8000ff" data-color="#8000ff"></div>
+                <div class="color-box" style="background: #804000" data-color="#804000"></div>
+                <div class="color-box" style="background: #ffffff" data-color="#ffffff"></div>
+                <div class="color-box" style="background: #c0c0c0" data-color="#c0c0c0"></div>
+                <div class="color-box" style="background: #ff0000" data-color="#ff0000"></div>
+                <div class="color-box" style="background: #ffff00" data-color="#ffff00"></div>
+                <div class="color-box" style="background: #00ff00" data-color="#00ff00"></div>
+                <div class="color-box" style="background: #00ffff" data-color="#00ffff"></div>
+                <div class="color-box" style="background: #0000ff" data-color="#0000ff"></div>
+                <div class="color-box" style="background: #ff00ff" data-color="#ff00ff"></div>
+                <div class="color-box" style="background: #ffff80" data-color="#ffff80"></div>
+                <div class="color-box" style="background: #80ff80" data-color="#80ff80"></div>
+                <div class="color-box" style="background: #80ffff" data-color="#80ffff"></div>
+                <div class="color-box" style="background: #8080ff" data-color="#8080ff"></div>
+                <div class="color-box" style="background: #ff80ff" data-color="#ff80ff"></div>
+                <div class="color-box" style="background: #ff8040" data-color="#ff8040"></div>
+            </div>
+        </div>
+
+        <div class="canvas-container">
+            <div class="canvas-wrapper">
+                <canvas id="canvas" width="800" height="600"></canvas>
+            </div>
+        </div>
+
+        <div class="status-bar">
+            <span>For Help, click Help Topics on the Help Menu.</span>
+            <span id="coordinates">0, 0</span>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        let isDrawing = false;
+        let currentTool = 'brush';
+        let currentColor = '#000000';
+        let brushSize = 3;
+        let startX, startY;
+
+        // Initialize canvas
+        ctx.fillStyle = 'white';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Tool selection
+        document.querySelectorAll('.tool-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                document.querySelector('.tool-btn.active').classList.remove('active');
+                this.classList.add('active');
+                currentTool = this.dataset.tool;
+                
+                // Change cursor based on tool
+                switch(currentTool) {
+                    case 'eraser':
+                        canvas.style.cursor = 'grab';
+                        break;
+                    case 'bucket':
+                        canvas.style.cursor = 'pointer';
+                        break;
+                    case 'text':
+                        canvas.style.cursor = 'text';
+                        break;
+                    default:
+                        canvas.style.cursor = 'crosshair';
+                }
+            });
+        });
+
+        // Color selection
+        document.querySelectorAll('.color-box').forEach(box => {
+            box.addEventListener('click', function() {
+                document.querySelector('.color-box.active').classList.remove('active');
+                this.classList.add('active');
+                currentColor = this.dataset.color;
+            });
+        });
+
+        // Brush size
+        document.getElementById('brushSize').addEventListener('input', function() {
+            brushSize = this.value;
+        });
+
+        // Mouse events
+        canvas.addEventListener('mousedown', startDrawing);
+        canvas.addEventListener('mousemove', draw);
+        canvas.addEventListener('mouseup', stopDrawing);
+        canvas.addEventListener('mouseout', stopDrawing);
+        canvas.addEventListener('mousemove', updateCoordinates);
+
+        function startDrawing(e) {
+            isDrawing = true;
+            const rect = canvas.getBoundingClientRect();
+            startX = e.clientX - rect.left;
+            startY = e.clientY - rect.top;
+
+            if (currentTool === 'brush' || currentTool === 'pencil') {
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+            } else if (currentTool === 'eraser') {
+                ctx.globalCompositeOperation = 'destination-out';
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+            } else if (currentTool === 'bucket') {
+                floodFill(startX, startY, currentColor);
+            }
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            ctx.lineWidth = brushSize;
+            ctx.lineCap = 'round';
+
+            if (currentTool === 'brush' || currentTool === 'pencil') {
+                ctx.globalCompositeOperation = 'source-over';
+                ctx.strokeStyle = currentColor;
+                ctx.lineTo(x, y);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+            } else if (currentTool === 'eraser') {
+                ctx.lineTo(x, y);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+            }
+        }
+
+        function stopDrawing(e) {
+            if (!isDrawing) return;
+            isDrawing = false;
+
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+
+            ctx.globalCompositeOperation = 'source-over';
+
+            if (currentTool === 'line') {
+                ctx.beginPath();
+                ctx.moveTo(startX, startY);
+                ctx.lineTo(x, y);
+                ctx.strokeStyle = currentColor;
+                ctx.lineWidth = brushSize;
+                ctx.stroke();
+            } else if (currentTool === 'rectangle') {
+                ctx.strokeStyle = currentColor;
+                ctx.lineWidth = brushSize;
+                ctx.strokeRect(startX, startY, x - startX, y - startY);
+            } else if (currentTool === 'circle') {
+                const radius = Math.sqrt(Math.pow(x - startX, 2) + Math.pow(y - startY, 2));
+                ctx.beginPath();
+                ctx.arc(startX, startY, radius, 0, 2 * Math.PI);
+                ctx.strokeStyle = currentColor;
+                ctx.lineWidth = brushSize;
+                ctx.stroke();
+            }
+        }
+
+        function updateCoordinates(e) {
+            const rect = canvas.getBoundingClientRect();
+            const x = Math.floor(e.clientX - rect.left);
+            const y = Math.floor(e.clientY - rect.top);
+            document.getElementById('coordinates').textContent = `${x}, ${y}`;
+        }
+
+        function floodFill(x, y, fillColor) {
+            // Simple flood fill implementation
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const data = imageData.data;
+            const stack = [[x, y]];
+            const startColor = getPixelColor(data, x, y, canvas.width);
+            
+            if (colorsMatch(startColor, hexToRgb(fillColor))) return;
+
+            while (stack.length > 0) {
+                const [currentX, currentY] = stack.pop();
+                
+                if (currentX < 0 || currentX >= canvas.width || currentY < 0 || currentY >= canvas.height) continue;
+                
+                const currentColor = getPixelColor(data, currentX, currentY, canvas.width);
+                if (!colorsMatch(currentColor, startColor)) continue;
+                
+                setPixelColor(data, currentX, currentY, canvas.width, hexToRgb(fillColor));
+                
+                stack.push([currentX + 1, currentY]);
+                stack.push([currentX - 1, currentY]);
+                stack.push([currentX, currentY + 1]);
+                stack.push([currentX, currentY - 1]);
+            }
+            
+            ctx.putImageData(imageData, 0, 0);
+        }
+
+        function getPixelColor(data, x, y, width) {
+            const index = (y * width + x) * 4;
+            return [data[index], data[index + 1], data[index + 2], data[index + 3]];
+        }
+
+        function setPixelColor(data, x, y, width, color) {
+            const index = (y * width + x) * 4;
+            data[index] = color[0];
+            data[index + 1] = color[1];
+            data[index + 2] = color[2];
+            data[index + 3] = 255;
+        }
+
+        function colorsMatch(color1, color2) {
+            return color1[0] === color2[0] && color1[1] === color2[1] && color1[2] === color2[2];
+        }
+
+        function hexToRgb(hex) {
+            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? [
+                parseInt(result[1], 16),
+                parseInt(result[2], 16),
+                parseInt(result[3], 16)
+            ] : null;
+        }
+
+        // Menu functionality
+        document.getElementById('fileMenu').addEventListener('click', function() {
+            const dropdown = document.getElementById('fileDropdown');
+            dropdown.style.display = dropdown.style.display === 'block' ? 'none' : 'block';
+        });
+
+        // Close dropdown when clicking elsewhere
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('#fileMenu')) {
+                document.getElementById('fileDropdown').style.display = 'none';
+            }
+        });
+
+        // Save dialog functions
+        function openSaveDialog() {
+            document.getElementById('saveDialog').style.display = 'block';
+            document.getElementById('overlay').style.display = 'block';
+            document.getElementById('fileDropdown').style.display = 'none';
+        }
+
+        function closeSaveDialog() {
+            document.getElementById('saveDialog').style.display = 'none';
+            document.getElementById('overlay').style.display = 'none';
+        }
+
+        function newImage() {
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            document.getElementById('fileDropdown').style.display = 'none';
+        }
+
+        function clearCanvas() {
+            ctx.fillStyle = 'white';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            document.getElementById('fileDropdown').style.display = 'none';
+        }
+
+        function saveImage() {
+            const fileName = document.getElementById('fileName').value || 'untitled';
+            const format = document.getElementById('fileFormat').value;
+            const quality = document.getElementById('quality').value / 100;
+            
+            let mimeType, extension;
+            
+            switch(format) {
+                case 'png':
+                    mimeType = 'image/png';
+                    extension = '.png';
+                    break;
+                case 'jpeg':
+                    mimeType = 'image/jpeg';
+                    extension = '.jpg';
+                    break;
+                case 'webp':
+                    mimeType = 'image/webp';
+                    extension = '.webp';
+                    break;
+                case 'bmp':
+                    // Canvas doesn't support BMP directly, so we'll use PNG
+                    mimeType = 'image/png';
+                    extension = '.png';
+                    break;
+            }
+            
+            const link = document.createElement('a');
+            link.download = fileName + extension;
+            
+            if (format === 'jpeg' || format === 'webp') {
+                link.href = canvas.toDataURL(mimeType, quality);
+            } else {
+                link.href = canvas.toDataURL(mimeType);
+            }
+            
+            link.click();
+            closeSaveDialog();
+        }
+
+        // File format change handler
+        document.getElementById('fileFormat').addEventListener('change', function() {
+            const qualitySection = document.getElementById('qualitySection');
+            if (this.value === 'jpeg' || this.value === 'webp') {
+                qualitySection.style.display = 'block';
+            } else {
+                qualitySection.style.display = 'none';
+            }
+        });
+
+        // Quality slider handler
+        document.getElementById('quality').addEventListener('input', function() {
+            document.getElementById('qualityValue').textContent = this.value;
+        });
+
+        // Close overlay when clicked
+        document.getElementById('overlay').addEventListener('click', closeSaveDialog);
+    </script>
+</body>
+</html>
